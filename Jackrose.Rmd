@@ -8,6 +8,7 @@ output: pdf_document
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
 library(ggplot2)
+set.seed(10)
 
 life_expectancy <- read.csv("./data/WHO_Data.csv")
 ```
@@ -35,59 +36,56 @@ setdiff(test_countries, unique(life_expectancy$Country))
 > Jack: cleaning `thinness` variable
 
 ```{r}
-summary(life_expectancy)
+summary(train_data)
 
-# Combine variables
-thinness_young <- life_expectancy$thinness.5.9.years
-thinness_minor <- life_expectancy$thinness..1.19.years
+# Create combined thinness column
+train_data$thinness <- rowMeans(train_data[, c("thinness.5.9.years", "thinness..1.19.years")], na.rm = FALSE)
+test_data$thinness  <- rowMeans(test_data[, c("thinness.5.9.years", "thinness..1.19.years")], na.rm = FALSE)
+print(sum(is.na(train_data$thinness)))
 
-# Remove NA values
-print(sum(is.na(thinness_minor)))
-length(thinness_minor)
+# Impute NAs using training mean
+train_thinness_mean <- mean(train_data$thinness, na.rm = TRUE)
+train_data$thinness[is.na(train_data$thinness)] <- train_thinness_mean
+test_data$thinness[is.na(test_data$thinness)]   <- train_thinness_mean
 
-# Combine via mean
-thinness <- rowMeans(life_expectancy[, c("thinness.5.9.years", "thinness..1.19.years")], na.rm = FALSE)
+print(sum(is.na(train_data$thinness)))
+print(sum(is.na(test_data$thinness)))
 
-thinness[is.na(thinness)] <- mean(thinness, na.rm=TRUE)
-life_expectancy$thinness <- thinness
-print(sum(is.na(thinness)))
-
-# Scatterplot of thinness - life expectancy
-ggplot(life_expectancy, aes(x = thinness, y = Life.expectancy, color= Status)) +
-  geom_point(alpha=0.4) +
-  geom_smooth(method="lm", se=TRUE) +
+ggplot(train_data, aes(x = thinness, y = Life.expectancy, color = Status)) +
+  geom_point(alpha = 0.4) +
+  geom_smooth(method = "lm", se = TRUE) +
   labs(
-    title = "Thinness vs. Life Expectancy",
-    x = "Thinness prevalence",
-    y = "Life expectancy"
-  ) + theme_minimal()
+    title = "Thinness vs. Life Expectancy (Training Set)",
+    x = "Thinness prevalence (%)",
+    y = "Life expectancy (years)"
+  ) +
+  theme_minimal()
 
-# Scatterplot of thinness - bmi, using LOESS
-ggplot(life_expectancy, aes(x = thinness, y = BMI)) +
+ggplot(train_data, aes(x = thinness, y = BMI)) +
   geom_point(alpha = 0.3, color = "steelblue") +
   geom_smooth(method = "loess", color = "darkred") +
   labs(
-    title = "Thinness vs. BMI",
-    x = "Thinness Prevalence",
+    title = "Thinness vs. BMI (Training Set)",
+    x = "Thinness Prevalence (%)",
     y = "BMI"
   ) +
   theme_minimal()
 
-boxplot(life_expectancy$thinness, # Boxplot on thinness
-        main = "Thinness", 
-        ylab = "Thinness (%)", 
+boxplot(train_data$thinness,
+        main = "Thinness (Training Set)",
+        ylab = "Thinness (%)",
         col = "lightblue")
 
-boxplot(thinness ~ Status, # Boxplot on thinness using status ; shows developing countries are thinner on average
-        data = life_expectancy,
-        main = "Thinness by Country Status",
+boxplot(thinness ~ Status,
+        data = train_data,
+        main = "Thinness by Country Status (Training Set)",
         xlab = "Status",
         ylab = "Thinness (%)",
         col = c("salmon", "lightgreen"))
 
-cor(life_expectancy$thinness, life_expectancy$Life.expectancy, use = "complete.obs") # Weak negative linear 
-cor(life_expectancy$thinness, life_expectancy$BMI, use = "complete.obs") # Strong negative linear
-cor.test(life_expectancy$thinness, life_expectancy$Life.expectancy) # Pearson correlation
+cor(train_data$thinness, train_data$Life.expectancy, use = "complete.obs")
+cor(train_data$thinness, train_data$BMI, use = "complete.obs")
+cor.test(train_data$thinness, train_data$Life.expectancy)
 ```
 # 2. Model Creation & Analysis
 
