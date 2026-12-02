@@ -1,24 +1,43 @@
 ---
-title: "EDA for STAT4620"
-author: "rose.1775"
-date: "2026-12-02"
+title: "Final Project - STAT4620"
+author: "Anran Du (du.1085), Jack Rose (rose.1775), Satvik Kannekanti (kannekanti.2)"
+date: "December 2nd, 2026"
 output: pdf_document
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
 
 library(ggplot2)
+
+# Use your own dir
+setwd("~/Documents/Stats")
+life_expectancy <- read.csv("./Data/WHO_Data.csv")
+```
+
+```{r}
+# Testing split, predetermined:
+test_countries <- c(
+  "Argentina", "Egypt", "Malaysia", "Australia", "Ethiopia", "Mexico",
+  "Austria", "France", "Morocco", "Bangladesh", "Germany", "Nepal",
+  "Belgium", "Ghana", "Netherlands", "Brazil", "Greece", "New Zealand",
+  "Cambodia", "India", "Nigeria", "Canada", "Indonesia", "Norway",
+  "Chile", "Italy", "Pakistan", "China", "Japan", "Peru",
+  "Colombia", "Kenya", "Philippines", "Costa Rica", "South Africa", "Portugal",
+  "Denmark", "Spain", "Thailand"
+)
+
+test_data  <- subset(life_expectancy, Country %in% test_countries)
+train_data <- subset(life_expectancy, !(Country %in% test_countries))
+setdiff(test_countries, unique(life_expectancy$Country))
 ```
 
 # 1. EDA
 
+
 > Jack: cleaning `thinness` variable
 
 ```{r}
-# Use your own dir
-setwd("~/Documents/Stats")
-life_expectancy <- read.csv("./Data/WHO_Data.csv")
 summary(life_expectancy)
 
 # Combine variables
@@ -27,7 +46,7 @@ thinness_minor <- life_expectancy$thinness..1.19.years
 
 # Remove NA values
 print(sum(is.na(thinness_minor)))
-dim(thinness_minor)
+length(thinness_minor)
 
 # Combine via mean
 thinness <- rowMeans(life_expectancy[, c("thinness.5.9.years", "thinness..1.19.years")], na.rm = FALSE)
@@ -62,7 +81,7 @@ boxplot(life_expectancy$thinness, # Boxplot on thinness
         ylab = "Thinness (%)", 
         col = "lightblue")
 
-boxplot(thinness ~ Status, # Boxplot on thinness using status ; shows developed are thinner on average
+boxplot(thinness ~ Status, # Boxplot on thinness using status ; shows developing countries are thinner on average
         data = life_expectancy,
         main = "Thinness by Country Status",
         xlab = "Status",
@@ -72,4 +91,9 @@ boxplot(thinness ~ Status, # Boxplot on thinness using status ; shows developed 
 cor(life_expectancy$thinness, life_expectancy$Life.expectancy, use = "complete.obs") # Weak negative linear 
 cor(life_expectancy$thinness, life_expectancy$BMI, use = "complete.obs") # Strong negative linear
 cor.test(life_expectancy$thinness, life_expectancy$Life.expectancy) # Pearson correlation
+```
+# 2. Model Creation & Analysis
+
+```{r}
+print("TODO")
 ```
