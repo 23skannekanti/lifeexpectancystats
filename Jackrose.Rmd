@@ -7,12 +7,9 @@ output: pdf_document
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
-
 library(ggplot2)
 
-# Use your own dir
-setwd("~/Documents/Stats")
-life_expectancy <- read.csv("./Data/WHO_Data.csv")
+life_expectancy <- read.csv("./data/WHO_Data.csv")
 ```
 
 ```{r}
