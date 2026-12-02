@@ -1,0 +1,155 @@
+---
+title: "BMI_EDA"
+author: "Anran Du"
+format: html
+editor: visual
+---
+# Exploratory Data Analysis (EDA) for BMI
+
+# 1. Import Data
+
+```{r}
+data <- read.csv("Life Expectancy Data.csv")
+```
+
+# 2. Check Data Structure
+
+```{r}
+dim(data)
+names(data)
+str(data)
+head(data)
+```
+BMI is a continuous quantitative variable that represents the average body mass index of the population in each country for a given year.
+
+# 3. Training and Test Set Split
+
+```{r}
+test_countries <- c(
+  "Argentina", "Egypt", "Malaysia",
+  "Australia", "Ethiopia", "Mexico",
+  "Austria", "France", "Morocco",
+  "Bangladesh", "Germany", "Nepal",
+  "Belgium", "Ghana", "Netherlands",
+  "Brazil", "Greece", "New Zealand",
+  "Cambodia", "India", "Nigeria",
+  "Canada", "Indonesia", "Norway",
+  "Chile", "Italy", "Pakistan",
+  "China", "Japan", "Peru",
+  "Colombia", "Kenya", "Philippines",
+  "Costa Rica", "South Africa", "Portugal",
+  "Denmark", "Spain", "Thailand"
+)
+
+train <- data[!data$Country %in% test_countries, ]
+
+test <- data[data$Country %in% test_countries, ]
+```
+
+```{r}
+dim(train)
+dim(test)
+
+length(unique(train$Country))
+length(unique(test$Country))
+
+intersect(train$Country, test$Country)
+```
+# 4. Missing Values
+
+```{r}
+sum(is.na(train$BMI))
+mean(is.na(train$BMI)) * 100
+```
+
+There are 34 missing BMI values in the training set. They account for approximately 1.47% of the total observations.
+
+```{r}
+table(train$Country[is.na(train$BMI)])
+```
+
+```{r}
+table(train$Country[
+  train$Country %in% c(
+    "Monaco", "San Marino", "South Sudan", "Sudan"
+  )
+])
+```
+
+Although the proportion of missing values is relatively small, the missing values are concentrated in four countries: Monaco, San Marino, South Sudan, and Sudan. South. None of these four countries have available BMI data.
+
+# 5. Descriptive Statistics of BMI
+
+```{r}
+summary(train$BMI)
+sd(train$BMI, na.rm = TRUE)
+```
+
+# 6. Distributio of BMI
+
+```{r}
+hist(train$BMI,
+     main = "Distribution of BMI",
+     xlab = "BMI",
+     col = "lightblue"
+     )
+```
+The histogram shows a bimodal distribution of BMI. There are two clear peaks, one between 15 and 20 and the other between 55 and 60. 
+
+
+```{r}
+boxplot(train$BMI,
+        main = "Boxplot of BMI",
+        ylab = "BMI",
+        col = "lightblue"
+        )
+```
+The boxplot shows no outliers.
+
+```{r}
+plot(train$BMI, train$Life.expectancy,
+     main = "BMI vs. Life Expectancy",
+     xlab = "BMI",
+     ylab = "Life Expectancy"
+     )
+
+valid <- complete.cases(train$BMI, train$Life.expectancy)
+
+lines(lowess(train$BMI[valid],
+             train$Life.expectancy[valid]),
+      col = "red",
+      lwd = 2)
+```
+The scatterplot shows an positive relationship between BMI and life expectancy. However, the smoothing curve suggests that the relationship is nonlinear. Therefore, a nonlinear model may be appropriate.
+
+# 7. Correlations 
+
+```{r}
+cor(train$BMI, train$Life.expectancy,
+    use = "complete.obs")
+```
+
+The Pearson correlation coefficient between BMI and life expectancy is approximately 0.575. This indicates a moderate positive linear relationship. Therefore, BMI may be a useful predictor of life expectancy.
+
+
+```{r}
+cor(train$BMI, train$Alcohol,
+    use = "complete.obs")
+```
+
+```{r}
+cor(train$BMI, train$thinness..1.19.years,
+    use = "complete.obs")
+
+cor(train$BMI, train$thinness.5.9.years,
+    use = "complete.obs")
+```
+
+BMI has a weak positive correlation with alcohol consumption. It has moderate negative correlations with both thinness variables. These results suggest some correlation among the predictors, but there is no evidence of strong pairwise collinearity between BMI and the other predictors.
+
+
+# 8. BMI-EDA summary
+
+Since the percentage of missing BMI values is small, we may consider removing observations with missing values. However, this would remove all observations from four countries.
+
+BMI has a moderate positive correlation with life expectancy. Therefore, BMI may be a useful predictor. The smoothing curve also suggests a nonlinear relationship. Random Forest may be an appropriate model because it can capture nonlinear relationships. However, one limitation of Random Forest is that it is more difficult to interpret than linear regression.
