@@ -16,22 +16,27 @@ library(ggplot2)
 > Jack: cleaning `thinness` variable
 
 ```{r}
+# Use your own dir
 setwd("~/Documents/Stats")
 life_expectancy <- read.csv("./Data/WHO_Data.csv")
 summary(life_expectancy)
 
+# Combine variables
 thinness_young <- life_expectancy$thinness.5.9.years
 thinness_minor <- life_expectancy$thinness..1.19.years
 
+# Remove NA values
 print(sum(is.na(thinness_minor)))
 dim(thinness_minor)
 
+# Combine via mean
 thinness <- rowMeans(life_expectancy[, c("thinness.5.9.years", "thinness..1.19.years")], na.rm = FALSE)
 
 thinness[is.na(thinness)] <- mean(thinness, na.rm=TRUE)
 life_expectancy$thinness <- thinness
 print(sum(is.na(thinness)))
 
+# Scatterplot of thinness - life expectancy
 ggplot(life_expectancy, aes(x = thinness, y = Life.expectancy, color= Status)) +
   geom_point(alpha=0.4) +
   geom_smooth(method="lm", se=TRUE) +
@@ -41,9 +46,10 @@ ggplot(life_expectancy, aes(x = thinness, y = Life.expectancy, color= Status)) +
     y = "Life expectancy"
   ) + theme_minimal()
 
+# Scatterplot of thinness - bmi, using LOESS
 ggplot(life_expectancy, aes(x = thinness, y = BMI)) +
   geom_point(alpha = 0.3, color = "steelblue") +
-  geom_smooth(method = "loess", color = "darkred") + # LOESS!
+  geom_smooth(method = "loess", color = "darkred") +
   labs(
     title = "Thinness vs. BMI",
     x = "Thinness Prevalence",
@@ -51,12 +57,12 @@ ggplot(life_expectancy, aes(x = thinness, y = BMI)) +
   ) +
   theme_minimal()
 
-boxplot(life_expectancy$thinness, 
+boxplot(life_expectancy$thinness, # Boxplot on thinness
         main = "Thinness", 
         ylab = "Thinness (%)", 
         col = "lightblue")
 
-boxplot(thinness ~ Status, 
+boxplot(thinness ~ Status, # Boxplot on thinness using status ; shows developed are thinner on average
         data = life_expectancy,
         main = "Thinness by Country Status",
         xlab = "Status",
@@ -65,5 +71,5 @@ boxplot(thinness ~ Status,
 
 cor(life_expectancy$thinness, life_expectancy$Life.expectancy, use = "complete.obs") # Weak negative linear 
 cor(life_expectancy$thinness, life_expectancy$BMI, use = "complete.obs") # Strong negative linear
-cor.test(life_expectancy$thinness, life_expectancy$Life.expectancy)
+cor.test(life_expectancy$thinness, life_expectancy$Life.expectancy) # Pearson correlation
 ```
