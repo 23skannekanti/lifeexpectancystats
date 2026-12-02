@@ -43,10 +43,11 @@ train_data$thinness <- rowMeans(train_data[, c("thinness.5.9.years", "thinness..
 test_data$thinness  <- rowMeans(test_data[, c("thinness.5.9.years", "thinness..1.19.years")], na.rm = FALSE)
 print(sum(is.na(train_data$thinness)))
 
-# Impute NAs using training mean
-train_thinness_mean <- mean(train_data$thinness, na.rm = TRUE)
-train_data$thinness[is.na(train_data$thinness)] <- train_thinness_mean
-test_data$thinness[is.na(test_data$thinness)]   <- train_thinness_mean
+# Impute NAs using training median, split by status
+med_by_status <- tapply(train_data$thinness, train_data$Status, median, na.rm = TRUE)
+
+train_data$thinness[is.na(train_data$thinness)] <- med_by_status[train_data$Status[is.na(train_data$thinness)]]
+test_data$thinness[is.na(test_data$thinness)]   <- med_by_status[test_data$Status[is.na(test_data$thinness)]]
 
 print(sum(is.na(train_data$thinness)))
 print(sum(is.na(test_data$thinness)))
