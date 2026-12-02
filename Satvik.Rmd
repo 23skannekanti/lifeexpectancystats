@@ -1,0 +1,95 @@
+---
+title: "FinalProject"
+author: "Satvik Kannekanti.2"
+date: "2026-12-02"
+output: html_document
+---
+
+Alcohol_EDA.Rmd
+```{r}
+data <- read.csv('/Users/skannekanti/Desktop/Stat4620/Life Expectancy Data.csv',
+                 check.names = FALSE)
+head(data)
+dim(data)
+names(data)
+str(data)
+
+names(data) <- gsub("[[:space:]]+", " ",
+                    trimws(names(data)))
+
+data <- data[, c("Country",
+                 "Year",
+                 "Life expectancy",
+                 "Alcohol",
+                 "BMI",
+                 "thinness 1-19 years")]
+
+names(data) <- c("Country", "Year",
+                 "LifeExpectancy",
+                 "Alcohol", "BMI", "Thinness")
+
+head(data)
+
+
+test_countries <- c(
+  "Argentina", "Egypt", "Malaysia",
+  "Australia", "Ethiopia", "Mexico",
+  "Austria", "France", "Morocco",
+  "Bangladesh", "Germany", "Nepal",
+  "Belgium", "Ghana", "Netherlands",
+  "Brazil", "Greece", "New Zealand",
+  "Cambodia", "India", "Nigeria",
+  "Canada", "Indonesia", "Norway",
+  "Chile", "Italy", "Pakistan",
+  "China", "Japan", "Peru",
+  "Colombia", "Kenya", "Philippines",
+  "Costa Rica", "South Africa", "Portugal",
+  "Denmark", "Spain", "Thailand"
+)
+
+test <- data[data$Country %in% test_countries, ]
+
+training <- data[!data$Country %in% test_countries, ]
+
+write.csv(training, "training.csv", row.names = FALSE)
+write.csv(test, "test.csv", row.names = FALSE)
+```
+```{r}
+summary(training$Alcohol)
+sum(is.na(training$Alcohol))
+sum(training$Alcohol < 0, na.rm = TRUE)
+```
+
+Missing data
+```{r}
+hist(training$Alcohol,
+     main = "Distribution of Alcohol Consumption",
+     xlab = "Alcohol Consumption",
+     col = "lightblue")
+
+boxplot(training$Alcohol,
+        main = "Alcohol Consumption Boxplot")
+```
+
+```{r}
+plot(training$Alcohol, training$LifeExpectancy,
+     xlab = "Alcohol Consumption",
+     ylab = "Life Expectancy",
+     main = "Alcohol vs. Life Expectancy")
+
+cor(training$Alcohol, training$LifeExpectancy,
+    use = "complete.obs")
+```
+
+```{r}
+cor(training[, c("Alcohol", "BMI", "Thinness")],
+    use = "complete.obs")
+```
+```{r}
+# Percentage of missing alcohol values
+mean(is.na(training$Alcohol)) * 100
+
+# Check whether missing values are concentrated by year
+tapply(is.na(training$Alcohol), training$Year, sum)
+```
+
