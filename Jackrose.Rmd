@@ -11,7 +11,8 @@ knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
 library(ranger) # Required for random forest
 library(ggplot2) # EDA
 
-set.seed(10)
+rseed <- 10
+set.seed(rseed)
 
 data <- read.csv("./data/WHO_Data.csv")
 test_countries <- c(
@@ -337,6 +338,8 @@ test_clean$BMI[is.na(test_clean$BMI)]           <- bmi_med
 ### Initial Simple Model:
 
 ```{r}
+base_formula <- Life.expectancy ~ Alcohol + BMI + thinness
+
 evaluate <- function(model_name, model, test)
 {
   if (inherits(model, "ranger")) {
@@ -356,13 +359,23 @@ evaluate <- function(model_name, model, test)
 }
 
 # No interaction term
-lm_model1 <- lm(Life.expectancy ~ Alcohol + BMI + thinness, data=train_clean)
+lm_model1 <- lm(base_formula, data=train_clean)
 summary(lm_model1)
 evaluate("Linear Model 1", lm_model1, test_clean)
 
 lm_model2 <- lm(Life.expectancy ~ Alcohol + BMI + thinness + Alcohol * BMI + thinness * BMI, data=train_clean)
 summary(lm_model2)
 evaluate("Linear Model 2 (Interaction terms)", lm_model2, test_clean)
+```
+
+### Set CV folds
+
+```{r}
+countries <- unique(train_clean$Country)
+country_folds <- sample(rep(1:5, length.out = length(countries)))
+names(country_folds) <- countries
+
+train_clean$fold <- country_folds[train_clean$Country]
 ```
 
 ```{r}
@@ -382,6 +395,14 @@ random_forest <- function(formula, data, importance = "impurity", mtry=2, min.no
   )
 }
 ```
+
+### Motivation
+
+We decided to run a linear model as our simple model, as we wanted a classic baseline --the model we likely would use before this course. We used a base formula combining alcohol, BMI and thinness to model life expectancy. This same model is what we use for the random forest tree. A linear model with interaction terms was also tested, but only received ~2% higher $R^2$ and 1 less MSE. This is what part of what motivates us to use a nonlinear model like a decision tree (since we already saw signs of nonlinearity based on the LOESS used in EDA): we want something that can use the nearly 3000 rows flexibly and without overfitting like a classic decision tree likely would.
+
+### API:
+
+Use `evaluate(model_name, model, test_data)` for calculating the $R^2$ and $RMSE$, and use `random_forest` for setting up the ranger function.
 
 ## (Anran) Model Training
 
