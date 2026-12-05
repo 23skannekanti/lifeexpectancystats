@@ -7,7 +7,10 @@ output: pdf_document
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
-library(ggplot2)
+
+library(ranger) # Required for random forest
+library(ggplot2) # EDA
+
 set.seed(10)
 
 data <- read.csv("./data/WHO_Data.csv")
@@ -313,6 +316,66 @@ A hypothesis test was also ran on Pearson's correlation of thinness to life expe
 
 # 2. Model Creation & Analysis
 
-```{r}
+## (Jack) Model Creation
 
+### Impute remaining variables:
+
+```{r}
+train_clean <- train_data[!is.na(train_data$Life.expectancy), ]
+test_clean  <- test_data[!is.na(test_data$Life.expectancy), ]
+
+alc_med <- median(train_clean$Alcohol, na.rm = TRUE)
+bmi_med <- median(train_clean$BMI, na.rm = TRUE)
+
+train_clean$Alcohol[is.na(train_clean$Alcohol)] <- alc_med
+train_clean$BMI[is.na(train_clean$BMI)]         <- bmi_med
+
+test_clean$Alcohol[is.na(test_clean$Alcohol)]   <- alc_med
+test_clean$BMI[is.na(test_clean$BMI)]           <- bmi_med
 ```
+
+### Code cleanup for Ranger:
+
+```{r}
+# Data must not be NA for Ranger
+train_clean <- na.omit(train_data[, c("Life.expectancy", "Alcohol", "BMI", "thinness")])
+```
+
+### Initial Simple Model:
+
+```{r}
+# No interaction term either
+lm_model <- lm(Life.expectancy ~ Alcohol + BMI + thinness, data=train_clean)
+summary(lm_model)
+
+lm_preds <- predict(lm_model, newdata=test_clean)
+actuals <- test_clean$Life.expectancy
+
+evaluate <- function(model_name, model, test)
+{
+  if (inherits(model, "ranger")) {
+    preds <- predict(model, data=test)$predictions
+  } else {
+      preds <- predict(model, newdata=test)
+  }
+  
+  actuals <- test$Life.expectancy
+  mse <- mean((actuals - preds)^2)
+  r2 <- 1 - sum((actuals - preds)^2) / sum((actuals - mean(actuals))^2)
+  
+  cat("=== Evaluation of ", model_name, "===\n\n")
+  cat("Test MSE:", mse, "\n",
+      "Test RMSE", sqrt(mse), "\n",
+      "Test R2:", r2, "\n\n")
+}
+
+lm_mse <- mean((actuals - lm_preds)^2)
+lm_r2 <- 1 - sum((actuals - lm_preds)^2) / sum((actuals - mean(actuals))^2)
+
+cat("LM Test MSE:", lm_mse, "\nLM Test R2:", lm_r2, "\n")
+evaluate("Linear Model", lm_model, test_clean)
+```
+
+## (Anran) Model Training
+
+## (Satvik) Model Testing
