@@ -334,23 +334,9 @@ test_clean$Alcohol[is.na(test_clean$Alcohol)]   <- alc_med
 test_clean$BMI[is.na(test_clean$BMI)]           <- bmi_med
 ```
 
-### Code cleanup for Ranger:
-
-```{r}
-# Data must not be NA for Ranger
-train_clean <- na.omit(train_data[, c("Life.expectancy", "Alcohol", "BMI", "thinness")])
-```
-
 ### Initial Simple Model:
 
 ```{r}
-# No interaction term either
-lm_model <- lm(Life.expectancy ~ Alcohol + BMI + thinness, data=train_clean)
-summary(lm_model)
-
-lm_preds <- predict(lm_model, newdata=test_clean)
-actuals <- test_clean$Life.expectancy
-
 evaluate <- function(model_name, model, test)
 {
   if (inherits(model, "ranger")) {
@@ -369,11 +355,32 @@ evaluate <- function(model_name, model, test)
       "Test R2:", r2, "\n\n")
 }
 
-lm_mse <- mean((actuals - lm_preds)^2)
-lm_r2 <- 1 - sum((actuals - lm_preds)^2) / sum((actuals - mean(actuals))^2)
+# No interaction term
+lm_model1 <- lm(Life.expectancy ~ Alcohol + BMI + thinness, data=train_clean)
+summary(lm_model1)
+evaluate("Linear Model 1", lm_model1, test_clean)
 
-cat("LM Test MSE:", lm_mse, "\nLM Test R2:", lm_r2, "\n")
-evaluate("Linear Model", lm_model, test_clean)
+lm_model2 <- lm(Life.expectancy ~ Alcohol + BMI + thinness + Alcohol * BMI + thinness * BMI, data=train_clean)
+summary(lm_model2)
+evaluate("Linear Model 2 (Interaction terms)", lm_model2, test_clean)
+```
+
+```{r}
+# Function to create a random forest tree:
+random_forest <- function(formula, data, importance = "impurity", mtry=2, min.node.size=5, nodes=nodes)
+{
+  return(
+    ranger(
+      formula=formula,
+      data=data,
+      mtry=mtry,
+      num.trees=500,
+      min.node.size=min.node.size,
+      seed=rseed,
+      importance=importance
+    )
+  )
+}
 ```
 
 ## (Anran) Model Training
