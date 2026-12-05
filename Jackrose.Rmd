@@ -10,30 +10,234 @@ knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
 library(ggplot2)
 set.seed(10)
 
-life_expectancy <- read.csv("./data/WHO_Data.csv")
-```
-
-```{r}
-# Testing split, predetermined:
+data <- read.csv("./data/WHO_Data.csv")
 test_countries <- c(
-  "Argentina", "Egypt", "Malaysia", "Australia", "Ethiopia", "Mexico",
-  "Austria", "France", "Morocco", "Bangladesh", "Germany", "Nepal",
-  "Belgium", "Ghana", "Netherlands", "Brazil", "Greece", "New Zealand",
-  "Cambodia", "India", "Nigeria", "Canada", "Indonesia", "Norway",
-  "Chile", "Italy", "Pakistan", "China", "Japan", "Peru",
-  "Colombia", "Kenya", "Philippines", "Costa Rica", "South Africa", "Portugal",
+  "Argentina", "Egypt", "Malaysia",
+  "Australia", "Ethiopia", "Mexico",
+  "Austria", "France", "Morocco",
+  "Bangladesh", "Germany", "Nepal",
+  "Belgium", "Ghana", "Netherlands",
+  "Brazil", "Greece", "New Zealand",
+  "Cambodia", "India", "Nigeria",
+  "Canada", "Indonesia", "Norway",
+  "Chile", "Italy", "Pakistan",
+  "China", "Japan", "Peru",
+  "Colombia", "Kenya", "Philippines",
+  "Costa Rica", "South Africa", "Portugal",
   "Denmark", "Spain", "Thailand"
 )
 
-test_data  <- subset(life_expectancy, Country %in% test_countries)
-train_data <- subset(life_expectancy, !(Country %in% test_countries))
-setdiff(test_countries, unique(life_expectancy$Country))
 ```
 
 # 1. EDA
 
+## (Satvik) Alcohol Consumption EDA
 
-> Jack: cleaning `thinness` variable
+```{r}
+head(data)
+dim(data)
+names(data)
+str(data)
+
+satvik_data <- data[, c("Country",
+                 "Year",
+                 "Life.expectancy",
+                 "Alcohol",
+                 "BMI",
+                 "thinness..1.19.years")]
+
+names(satvik_data) <- gsub("[[:space:]]+", " ",
+                    trimws(names(satvik_data)))
+
+names(satvik_data) <- c("Country", "Year",
+                 "LifeExpectancy",
+                 "Alcohol", "BMI", "Thinness")
+
+head(satvik_data)
+
+test <- satvik_data[satvik_data$Country %in% test_countries, ]
+training <- satvik_data[!satvik_data$Country %in% test_countries, ]
+
+write.csv(training, "training.csv", row.names = FALSE)
+write.csv(test, "test.csv", row.names = FALSE)
+```
+```{r}
+summary(training$Alcohol)
+sum(is.na(training$Alcohol))
+sum(training$Alcohol < 0, na.rm = TRUE)
+```
+
+Missing data
+```{r}
+hist(training$Alcohol,
+     main = "Distribution of Alcohol Consumption",
+     xlab = "Alcohol Consumption",
+     col = "lightblue")
+
+boxplot(training$Alcohol,
+        main = "Alcohol Consumption Boxplot")
+```
+
+```{r}
+plot(training$Alcohol, training$LifeExpectancy,
+     xlab = "Alcohol Consumption",
+     ylab = "Life Expectancy",
+     main = "Alcohol vs. Life Expectancy")
+
+cor(training$Alcohol, training$LifeExpectancy,
+    use = "complete.obs")
+```
+
+```{r}
+cor(training[, c("Alcohol", "BMI", "Thinness")],
+    use = "complete.obs")
+```
+```{r}
+# Percentage of missing alcohol values
+mean(is.na(training$Alcohol)) * 100
+
+# Check whether missing values are concentrated by year
+tapply(is.na(training$Alcohol), training$Year, sum)
+```
+
+## (Anran) BMI EDA
+
+### Check Data Structure
+
+```{r}
+dim(data)
+names(data)
+str(data)
+head(data)
+```
+
+BMI is a continuous quantitative variable that represents the average body mass index of the population in each country for a given year.
+
+### Training and Test Set Split
+
+```{r}
+train <- data[!data$Country %in% test_countries, ]
+test <- data[data$Country %in% test_countries, ]
+
+dim(train)
+dim(test)
+
+length(unique(train$Country))
+length(unique(test$Country))
+
+intersect(train$Country, test$Country)
+```
+
+### Missing Values
+
+```{r}
+sum(is.na(train$BMI))
+mean(is.na(train$BMI)) * 100
+```
+
+There are 34 missing BMI values in the training set. They account for approximately 1.47% of the total observations.
+
+```{r}
+table(train$Country[is.na(train$BMI)])
+
+table(train$Country[
+  train$Country %in% c(
+    "Monaco", "San Marino", "South Sudan", "Sudan"
+  )
+])
+```
+
+Although the proportion of missing values is relatively small, the missing values are concentrated in four countries: Monaco, San Marino, South Sudan, and Sudan. South. None of these four countries have available BMI data.
+
+### Descriptive Statistics of BMI
+
+```{r}
+summary(train$BMI)
+sd(train$BMI, na.rm = TRUE)
+```
+
+### Distributio of BMI
+
+```{r}
+hist(train$BMI,
+     main = "Distribution of BMI",
+     xlab = "BMI",
+     col = "lightblue"
+     )
+```
+
+The histogram shows a bimodal distribution of BMI. There are two clear peaks, one between 15 and 20 and the other between 55 and 60. 
+
+```{r}
+boxplot(train$BMI,
+        main = "Boxplot of BMI",
+        ylab = "BMI",
+        col = "lightblue"
+        )
+```
+The boxplot shows no outliers.
+
+```{r}
+plot(train$BMI, train$Life.expectancy,
+     main = "BMI vs. Life Expectancy",
+     xlab = "BMI",
+     ylab = "Life Expectancy"
+     )
+
+valid <- complete.cases(train$BMI, train$Life.expectancy)
+
+lines(lowess(train$BMI[valid],
+             train$Life.expectancy[valid]),
+      col = "red",
+      lwd = 2)
+```
+The scatterplot shows an positive relationship between BMI and life expectancy. However, the smoothing curve suggests that the relationship is nonlinear. Therefore, a nonlinear model may be appropriate.
+
+
+### Correlations
+
+```{r}
+cor(train$BMI, train$Life.expectancy,
+    use = "complete.obs")
+```
+
+The Pearson correlation coefficient between BMI and life expectancy is approximately 0.575. This indicates a moderate positive linear relationship. Therefore, BMI may be a useful predictor of life expectancy.
+
+
+```{r}
+cor(train$BMI, train$Alcohol,
+    use = "complete.obs")
+```
+
+```{r}
+cor(train$BMI, train$thinness..1.19.years,
+    use = "complete.obs")
+
+cor(train$BMI, train$thinness.5.9.years,
+    use = "complete.obs")
+```
+
+BMI has a weak positive correlation with alcohol consumption. It has moderate negative correlations with both thinness variables. These results suggest some correlation among the predictors, but there is no evidence of strong pairwise collinearity between BMI and the other predictors.
+
+### BMI-EDA Summary
+
+Since the percentage of missing BMI values is small, we may consider removing observations with missing values. However, this would remove all observations from four countries.
+
+BMI has a moderate positive correlation with life expectancy. Therefore, BMI may be a useful predictor. The smoothing curve also suggests a nonlinear relationship. Random Forest may be an appropriate model because it can capture nonlinear relationships. However, one limitation of Random Forest is that it is more difficult to interpret than linear regression.
+
+## (Jack) Thinness EDA
+
+### Data-loading:
+
+```{r}
+# Testing split, predetermined:
+test_data  <- subset(data, Country %in% test_countries)
+train_data <- subset(data, !(Country %in% test_countries))
+setdiff(test_countries, unique(data$Country))
+```
+
+
+### Initial cleaning and separation:
 
 ```{r}
 summary(train_data)
@@ -51,7 +255,13 @@ test_data$thinness[is.na(test_data$thinness)]   <- med_by_status[test_data$Statu
 
 print(sum(is.na(train_data$thinness)))
 print(sum(is.na(test_data$thinness)))
+```
 
+### Insights
+
+Graph thinness against life expectancy and BMI:
+
+```{r}
 ggplot(train_data, aes(x = thinness, y = Life.expectancy, color = Status)) +
   geom_point(alpha = 0.4) +
   geom_smooth(method = "lm", se = TRUE) +
@@ -83,13 +293,26 @@ boxplot(thinness ~ Status,
         xlab = "Status",
         ylab = "Thinness (%)",
         col = c("salmon", "lightgreen"))
+```
 
+The trend shows that while developed countries have a higher life expectancy on average, both developing and developed countries tend to have a higher life expectancy as thinness (%) decreases! This indicates that a lower percentage of thinness in a country may be an indicator of higher life expectancy.
+
+Thinness (%) and BMI also showed a negative trend, although this trend was much more non-linear. It appear as though there is much less variance among the those with low thinness and high BMI compared to other types of countries. The line (plotted using LOESS) also indicates the relationship's non-linearity and that a decrease in thinness percentage when already at a small percentage can make a large impact.
+
+Box plots were also created, which shows what the scatterplots indicated: There appears to be a long tail above the median thinness percentage, and developed countries have a lower thinness (%) median overall than developing ones. It would be interesting to pinpoint whether the other variables --alcohol consumption and BMI-- may be useful in explaining this deviance.
+
+```{r}
 cor(train_data$thinness, train_data$Life.expectancy, use = "complete.obs")
 cor(train_data$thinness, train_data$BMI, use = "complete.obs")
 cor.test(train_data$thinness, train_data$Life.expectancy)
 ```
+
+The correlation ($r$) of thinness to life expectancy is -0.45, and to BMI it is -0.544. This supports the graphs: thinness appears moderately negatively correlated with both. Also, these variables may be correlated higher than they appear, as their correlation may be (thinness-to-BMI appears to be) non-linear.
+
+A hypothesis test was also ran on Pearson's correlation of thinness to life expectancy, resulting in a range of $(-0.488, -0.423)$ with sample estimate of $-0.456$. Interpreted, we can be 95% confident the true correlation lies between that range. The fact that $p < 2.2e-16$ means we have good reason to reject the null hypothesis that there is no true correlation, and good reason to include thinness as a predictor in our model of life expectancy.
+
 # 2. Model Creation & Analysis
 
 ```{r}
-print("TODO")
+
 ```
