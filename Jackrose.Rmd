@@ -1,14 +1,29 @@
 ---
 title: "Final Project - STAT4620"
 author: "Anran Du (du.1085), Jack Rose (rose.1775), Satvik Kannekanti (kannekanti.2)"
-date: "December 2nd, 2026"
-output: pdf_document
+date: "December2nd, 2026"
+geometry: margin=1in
+output: 
+  pdf_document:
+    toc: true
+    toc_depth: 2
+    number_sections: true
+    fig_caption: true
+    highlight: tango
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+knitr::opts_chunk$set(
+  echo = FALSE,
+  warning = FALSE,
+  message = FALSE,
+  fig.align="center",
+  fig.weight=6,
+  fig.height=4,
+  out.width="80%"
+)
 
-library(ranger) # Required for random forest
+library(ranger) # Required forrandom forest
 library(ggplot2) # EDA
 
 rseed <- 10
@@ -65,13 +80,15 @@ training <- satvik_data[!satvik_data$Country %in% test_countries, ]
 write.csv(training, "training.csv", row.names = FALSE)
 write.csv(test, "test.csv", row.names = FALSE)
 ```
+
 ```{r}
 summary(training$Alcohol)
 sum(is.na(training$Alcohol))
 sum(training$Alcohol < 0, na.rm = TRUE)
 ```
 
-Missing data
+Missing data analysis:
+
 ```{r}
 hist(training$Alcohol,
      main = "Distribution of Alcohol Consumption",
@@ -96,30 +113,31 @@ cor(training$Alcohol, training$LifeExpectancy,
 cor(training[, c("Alcohol", "BMI", "Thinness")],
     use = "complete.obs")
 ```
+
 ```{r}
 # Percentage of missing alcohol values
 mean(is.na(training$Alcohol)) * 100
 
-# Check whether missing values are concentrated by year
+# Check whethermissing values are concentrated by year
 tapply(is.na(training$Alcohol), training$Year, sum)
 ```
 
 ## (Anran) BMI EDA
 
-### Check Data Structure
+### Check Data Structure:
 
-```{r}
+```{r data-check, fig.cap="Initial check of data." }
 dim(data)
 names(data)
 str(data)
 head(data)
 ```
 
-BMI is a continuous quantitative variable that represents the average body mass index of the population in each country for a given year.
+BMI is a continuous quantitative variable that represents the average body mass index of the population in each country fora given year.
 
 ### Training and Test Set Split
 
-```{r}
+```{r split-data, fig.cap="Splitting of data into training and testing sets." }
 train <- data[!data$Country %in% test_countries, ]
 test <- data[data$Country %in% test_countries, ]
 
@@ -132,16 +150,16 @@ length(unique(test$Country))
 intersect(train$Country, test$Country)
 ```
 
-### Missing Values
+### Missing Values:
 
-```{r}
+```{r na-values, fig.cap="Visualization of NA values." }
 sum(is.na(train$BMI))
 mean(is.na(train$BMI)) * 100
 ```
 
 There are 34 missing BMI values in the training set. They account for approximately 1.47% of the total observations.
 
-```{r}
+```{r bmi-table, fig.cap="Exploratory table of Monaco, San Marino, South Sudan and Sudan."}
 table(train$Country[is.na(train$BMI)])
 
 table(train$Country[
@@ -155,14 +173,14 @@ Although the proportion of missing values is relatively small, the missing value
 
 ### Descriptive Statistics of BMI
 
-```{r}
+```{r bmi-summary, fig.cap="BMI Summary."}
 summary(train$BMI)
 sd(train$BMI, na.rm = TRUE)
 ```
 
-### Distributio of BMI
+### Distribution of BMI
 
-```{r}
+```{r bmi-hist, fig.cap="Distribution of BMI in the training set."}
 hist(train$BMI,
      main = "Distribution of BMI",
      xlab = "BMI",
@@ -170,18 +188,19 @@ hist(train$BMI,
      )
 ```
 
-The histogram shows a bimodal distribution of BMI. There are two clear peaks, one between 15 and 20 and the other between 55 and 60. 
+The histogram shows a bimodal distribution of BMI. There are two clear peaks, one between 15 and 20 and the other between 55 and 60.
 
-```{r}
+```{r bmi-boxplot, fig.cap="BMI boxplot."}
 boxplot(train$BMI,
         main = "Boxplot of BMI",
         ylab = "BMI",
         col = "lightblue"
         )
 ```
+
 The boxplot shows no outliers.
 
-```{r}
+```{r bmi-scatterplot, fig.cap="BMI scatterplot versus life expectancy; trendline drawn with LOWESS."}
 plot(train$BMI, train$Life.expectancy,
      main = "BMI vs. Life Expectancy",
      xlab = "BMI",
@@ -195,25 +214,24 @@ lines(lowess(train$BMI[valid],
       col = "red",
       lwd = 2)
 ```
-The scatterplot shows an positive relationship between BMI and life expectancy. However, the smoothing curve suggests that the relationship is nonlinear. Therefore, a nonlinear model may be appropriate.
 
+The scatterplot shows an positive relationship between BMI and life expectancy. However, the smoothing curve suggests that the relationship is nonlinear. Therefore, a nonlinearmodel may be appropriate.
 
 ### Correlations
 
-```{r}
+```{r bmi-life-corr, fig.cap="BMI to life-expectancy correlation." }
 cor(train$BMI, train$Life.expectancy,
     use = "complete.obs")
 ```
 
-The Pearson correlation coefficient between BMI and life expectancy is approximately 0.575. This indicates a moderate positive linear relationship. Therefore, BMI may be a useful predictor of life expectancy.
+The Pearson correlation coefficient between BMI and life expectancy is approximately 0.575. This indicates a moderate positive linearrelationship. Therefore, BMI may be a useful predictorof life expectancy.
 
-
-```{r}
+```{r bmi-alcohol-corr, fig.cap="BMI to alcohol correlation." }
 cor(train$BMI, train$Alcohol,
     use = "complete.obs")
 ```
 
-```{r}
+```{r bmi-thin-corr, fig.cap="BMI to thinness correlation." }
 cor(train$BMI, train$thinness..1.19.years,
     use = "complete.obs")
 
@@ -221,29 +239,28 @@ cor(train$BMI, train$thinness.5.9.years,
     use = "complete.obs")
 ```
 
-BMI has a weak positive correlation with alcohol consumption. It has moderate negative correlations with both thinness variables. These results suggest some correlation among the predictors, but there is no evidence of strong pairwise collinearity between BMI and the other predictors.
+BMI has a weak positive correlation with alcohol consumption. It has moderate negative correlations with both thinness variables. These results suggest some correlation among the predictors, but there is no evidence of strong pairwise co-linearity between BMI and the other predictors.
 
 ### BMI-EDA Summary
 
 Since the percentage of missing BMI values is small, we may consider removing observations with missing values. However, this would remove all observations from four countries.
 
-BMI has a moderate positive correlation with life expectancy. Therefore, BMI may be a useful predictor. The smoothing curve also suggests a nonlinear relationship. Random Forest may be an appropriate model because it can capture nonlinear relationships. However, one limitation of Random Forest is that it is more difficult to interpret than linear regression.
+BMI has a moderate positive correlation with life expectancy. Therefore, BMI may be a useful predictor. The smoothing curve also suggests a non-linear relationship. Random Forest may be an appropriate model because it can capture non-linear relationships. However, one limitation of Random Forest is that it is more difficult to interpret than linear regression.
 
 ## (Jack) Thinness EDA
 
 ### Data-loading:
 
-```{r}
+```{r split-data-2, fig.cap="Splitting data into training versus testing, separating by country." }
 # Testing split, predetermined:
 test_data  <- subset(data, Country %in% test_countries)
 train_data <- subset(data, !(Country %in% test_countries))
 setdiff(test_countries, unique(data$Country))
 ```
 
-
 ### Initial cleaning and separation:
 
-```{r}
+```{r data-cleaning, fig.cap="Removing na values and imputing the median for thinness based on status."}
 summary(train_data)
 
 # Create combined thinness column
@@ -265,8 +282,8 @@ print(sum(is.na(test_data$thinness)))
 
 Graph thinness against life expectancy and BMI:
 
-```{r}
-ggplot(train_data, aes(x = thinness, y = Life.expectancy, color = Status)) +
+```{r plot-thinness, fig.cap="Plots of thinness against life expectancy and BMI. BMI-thinness trendline uses LOESS while life-thinness trendline uses a linear model."}
+ggplot(train_data, aes(x = thinness, y = Life.expectancy, color= Status)) +
   geom_point(alpha = 0.4) +
   geom_smooth(method = "lm", se = TRUE) +
   labs(
@@ -277,8 +294,8 @@ ggplot(train_data, aes(x = thinness, y = Life.expectancy, color = Status)) +
   theme_minimal()
 
 ggplot(train_data, aes(x = thinness, y = BMI)) +
-  geom_point(alpha = 0.3, color = "steelblue") +
-  geom_smooth(method = "loess", color = "darkred") +
+  geom_point(alpha = 0.3, color= "steelblue") +
+  geom_smooth(method = "loess", color= "darkred") +
   labs(
     title = "Thinness vs. BMI (Training Set)",
     x = "Thinness Prevalence (%)",
@@ -301,27 +318,29 @@ boxplot(thinness ~ Status,
 
 The trend shows that while developed countries have a higher life expectancy on average, both developing and developed countries tend to have a higher life expectancy as thinness (%) decreases! This indicates that a lower percentage of thinness in a country may be an indicator of higher life expectancy.
 
-Thinness (%) and BMI also showed a negative trend, although this trend was much more non-linear. It appear as though there is much less variance among the those with low thinness and high BMI compared to other types of countries. The line (plotted using LOESS) also indicates the relationship's non-linearity and that a decrease in thinness percentage when already at a small percentage can make a large impact.
+Thinness (%) and BMI also showed a negative trend, although this trend was much more non-linear. It appear as though there is much less variance among the those with low thinness and high BMI compared to othertypes of countries. The line (plotted using LOESS) also indicates the relationship's non-linearity and that a decrease in thinness percentage when already at a small percentage can make a large impact.
 
-Box plots were also created, which shows what the scatterplots indicated: There appears to be a long tail above the median thinness percentage, and developed countries have a lower thinness (%) median overall than developing ones. It would be interesting to pinpoint whether the other variables --alcohol consumption and BMI-- may be useful in explaining this deviance.
+Box plots were also created, which shows what the scatter plots indicated: There appears to be a long tail above the median thinness percentage, and developed countries have a lower thinness (%) median overall than developing ones. It would be interesting to pinpoint whether the other variables --alcohol consumption and BMI-- may be useful in explaining this deviance.
 
-```{r}
+```{r corr-thinness, fig.cap="Thinness correlation to life expectancy and BMI." }
 cor(train_data$thinness, train_data$Life.expectancy, use = "complete.obs")
 cor(train_data$thinness, train_data$BMI, use = "complete.obs")
 cor.test(train_data$thinness, train_data$Life.expectancy)
 ```
 
-The correlation ($r$) of thinness to life expectancy is -0.45, and to BMI it is -0.544. This supports the graphs: thinness appears moderately negatively correlated with both. Also, these variables may be correlated higher than they appear, as their correlation may be (thinness-to-BMI appears to be) non-linear.
+The correlation ($r$) of thinness to life expectancy is -0.45, and to BMI it is -0.544. This supports the graphs: thinness appears moderately negatively correlated with both. Also, these variables may be correlated higherthan they appear, as theircorrelation may be (thinness-to-BMI appears to be) non-linear.
 
-A hypothesis test was also ran on Pearson's correlation of thinness to life expectancy, resulting in a range of $(-0.488, -0.423)$ with sample estimate of $-0.456$. Interpreted, we can be 95% confident the true correlation lies between that range. The fact that $p < 2.2e-16$ means we have good reason to reject the null hypothesis that there is no true correlation, and good reason to include thinness as a predictor in our model of life expectancy.
+A hypothesis test was also ran on Pearson's correlation of thinness to life expectancy, resulting in a range of $(-0.488, -0.423)$ with sample estimate of $-0.456$. Interpreted, we can be 95% confident the true correlation lies between that range. The fact that $p < 2.2e-16$ means we have good reason to reject the null hypothesis that there is no true correlation, and good reason to include thinness as a predictorin ourmodel of life expectancy.
 
 # 2. Model Creation & Analysis
 
 ## (Jack) Model Creation
 
-### Impute remaining variables:
+### Impute remaining variables
 
-```{r}
+We decided to omit data where life expectancy was null. We also cleaned null values in predictors by imputing the median values, allowing us to keep most of our data.
+
+```{r include=FALSE, impute-predictors, fig.cap="Imputing of alcohol and BMI to preserve rows" }
 train_clean <- train_data[!is.na(train_data$Life.expectancy), ]
 test_clean  <- test_data[!is.na(test_data$Life.expectancy), ]
 
@@ -337,7 +356,7 @@ test_clean$BMI[is.na(test_clean$BMI)]           <- bmi_med
 
 ### Initial Simple Model:
 
-```{r}
+```{r simple-model, fig.cap="Initial evaluation of 2 linear models for motivation to use non-linear modeling." }
 base_formula <- Life.expectancy ~ Alcohol + BMI + thinness
 interaction_formula <- Life.expectancy ~ Alcohol + BMI + thinness + Alcohol * BMI + thinness * BMI
 
@@ -362,17 +381,20 @@ evaluate <- function(model_name, model, test)
 # No interaction term
 lm_model1 <- lm(base_formula, data=train_clean)
 summary(lm_model1)
-evaluate("Linear Model 1", lm_model1, train_clean)
+evaluate("LinearModel 1", lm_model1, train_clean)
 
 lm_model2 <- lm(interaction_formula, data=train_clean)
 summary(lm_model2)
-evaluate("Linear Model 2 (Interaction terms)", lm_model2, train_clean)
+evaluate("LinearModel 2 (Interaction terms)", lm_model2, train_clean)
 ```
-Note, this is done with training and not testing statistics, as we cannot leak data and overfit on the test set.
+
+Note, this is done with training and not testing statistics, as we cannot leak data and over-fit on the test set.
 
 ### Set CV folds
 
-```{r}
+We sampled 5 folds from the cleaned training data, separating folds cleanly so that per-country data was not split.
+
+```{r cv-split, fig.cap="Splitting of CV folds into 5, based on country." }
 countries <- unique(train_clean$Country)
 country_folds <- sample(rep(1:5, length.out = length(countries)))
 names(country_folds) <- countries
@@ -382,13 +404,13 @@ train_clean$fold <- country_folds[train_clean$Country]
 
 ## Evaluate with CV:
 
-```{r}
+```{r cv-lm-eval, fig.cap="Evaluation of simple models using cross-validation, and creation of test evaluation function." }
 cv_evaluate <- function(model_name, formula, data, model_type="lm", ...)
 {
   folds <- sort(unique(data$fold))
   preds <- numeric(nrow(data))
   
-  for (i in folds) {
+  for(i in folds) {
     train_fold <- data[data$fold != i, ]
     val_fold <- data[data$fold == i, ]
     
@@ -411,7 +433,7 @@ cv_evaluate <- function(model_name, formula, data, model_type="lm", ...)
   cat("CV R2: ", r2, "\n\n")
 }
 
-# Test evaluation for Satvik
+# Test evaluation forSatvik
 evaluate_test <- function(model_name, model, test) {
   if (inherits(model, "ranger")) {
     preds <- predict(model, data = test)$predictions
@@ -429,11 +451,13 @@ evaluate_test <- function(model_name, model, test) {
   cat("Test R2:  ", r2, "\n\n")
 }
 
-cv_evaluate("Linear Model 1", base_formula, data=train_clean)
-cv_evaluate("Linear Model 2 (Interaction)", interaction_formula, data=train_clean)
+cv_evaluate("LinearModel 1", base_formula, data=train_clean)
+cv_evaluate("LinearModel 2 (Interaction)", interaction_formula, data=train_clean)
 ```
 
-```{r}
+I also created a random forest function using `ranger` and default values such as `min.trees=500` which allows forCV parametertuning to be done easier.
+
+```{r random-forest}
 # Function to create a random forest tree:
 random_forest <- function(formula, data, importance = "impurity", mtry=2, min.node.size=5)
 {
@@ -453,7 +477,7 @@ random_forest <- function(formula, data, importance = "impurity", mtry=2, min.no
 
 ### Motivation
 
-We decided to run a linear model as our simple model, as we wanted a classic baseline --the model we likely would use before this course. We used a base formula combining alcohol, BMI and thinness to model life expectancy. This same model is what we use for the random forest tree. A linear model with interaction terms was also tested, but performed worse than the simple baseline (CV MSE rose from 57.68 to 58.59 and CV $R^2$ dropped by 0.01, indicating overfitting). Combined with the non-linear patterns seen in the LOESS curve during EDA, this motivates us to use a nonlinear model like a Random Forest: we want something that can use the nearly 3000 rows flexibly and without overfitting like a classic decision tree likely would.
+We decided to run a linear model as our simple model, as we wanted a classic baseline --the model we likely would use before this course. We used a base formula combining alcohol, BMI and thinness to model life expectancy. This same model is what we use for the random forest tree. A linear model with interaction terms was also tested, but performed worse than the simple baseline (CV MSE rose from 57.68 to 58.59 and CV $R^2$ dropped by 0.01, indicating over-fitting). Combined with the non-linear patterns seen in the LOESS curve during EDA, this motivates us to use a non-linear model like a Random Forest: we want something that can use the nearly 3000 rows flexibly and without over-fitting like a classic decision tree likely would.
 
 ### API:
 
@@ -463,7 +487,7 @@ Use `cv_evaluate(model_name, model, test_data)` for CV tuning, and use `random_f
 
 ### Initial Random Forest
 
-```{r}
+```{r rf-initial, fig.cap="Initial creation of the random forest tree."}
 rf_initial <- random_forest(
   formula = base_formula,
   data = train_clean,
@@ -476,7 +500,7 @@ rf_initial
 
 ### Parameter Grid
 
-```{r}
+```{r rf-grid, fig.cap="Creation of the parameter grid used in CV-tuning." }
 param_grid <- expand.grid(
   mtry = c(1, 2, 3),
   min.node.size = c(1, 5, 10, 15, 20, 25, 30, 35, 40)
@@ -487,7 +511,7 @@ param_grid$CV_MSE <- NA_real_
 
 ### Data Preparation for Cross Validation
 
-```{r}
+```{r cv-prep}
 cv_data <- train_data[!is.na(train_data$Life.expectancy), ]
 
 cv_data$thinness <- rowMeans(
@@ -501,12 +525,12 @@ cv_data$fold <- country_folds[cv_data$Country]
 
 ### Cross Validation and Parameter Tuning
 
-```{r}
-for (i in 1:nrow(param_grid)) {
+```{r cv-tuning, fig.cap="Fine tuning of random forest hyperparameters using 5 fold cross-validation."}
+for(i in 1:nrow(param_grid)) {
 
   fold_mse <- rep(NA, 5)
 
-  for (k in 1:5) {
+  for(k in 1:5) {
     cv_train <- cv_data[cv_data$fold != k, ]
     cv_valid <- cv_data[cv_data$fold == k, ]
 
@@ -545,14 +569,14 @@ for (i in 1:nrow(param_grid)) {
 param_grid
 ```
 
-```{r}
+```{r best-params, fig.cap="Selection of parameters which minimize the cross-validation MSE." }
 best_params <- param_grid[which.min(param_grid$CV_MSE), ]
 best_params
 ```
 
 ### Final Random Forest
 
-```{r}
+```{r rf-final, fig.cap="Final model of random forest tree using optimal parameters." }
 rf_final <- random_forest(
   formula = base_formula,
   data = train_clean,
@@ -563,7 +587,7 @@ rf_final <- random_forest(
 rf_final
 ```
 
-```{r}
+```{r rf-importance, fig.cap="Importance of variables in the final random forest model." }
 rf_final$variable.importance
 ```
 
@@ -571,18 +595,18 @@ rf_final$variable.importance
 
 ### Cross-Validation Results
 
-```{r}
+```{r cv-rmse, fig.cap="Root MSE of the best parameters used in the final model." }
 best_params
 sqrt(best_params$CV_MSE)
 ```
 
-The 5 fold cross validation approach we used was grouped by country to select the optimal Random Forest hyper parameters. The best performing combination was an mtry of 1 and a minimum node size of 35. This gave us a cross validation MSE of 39.20 and RMSE of 6.26 years from the data. By grouping the observations by country it helped us evaluate the model's ability to generalize to countries not included in each training fold. 
+The 5 fold cross validation approach we used was grouped by country to select the optimal Random Forest hyperparameters. The best performing combination was an mtry of 1 and a minimum node size of 35. This gave us a cross validation MSE of 39.20 and RMSE of 6.26 years from the data. By grouping the observations by country it helped us evaluate the model's ability to generalize to countries not included in each training fold.
 
 ### Final Test Evaluation
 
-```{r}
+```{r test-eval, fig.cap="Evaluation of the simple linear regression model and final random forest model." }
 evaluate_test("Final Random Forest", rf_final, test_clean)
-evaluate_test("Linear Regression", lm_model1, test_clean)
+evaluate_test("LinearRegression", lm_model1, test_clean)
 
 predictions <- predict(rf_final, data = test_clean)$predictions
 actual <- test_clean$Life.expectancy
@@ -594,7 +618,7 @@ nrow(test_clean)
 length(unique(test_clean$Country))
 ```
 
-We used a final Random Forest model and it was evaluated using 624 observations from 39 test set countries. The model achieved an MSE of 41.56, RMSE of 6.45 years, MAE of 4.63 years, and an R^2 of 0.461. With this data the model's predictions differed from actual life expectancy by 4.63 years on average. There seemed to be a relatively small difference between cross validation and testing RMSE. This could suggest a consistent predictive performance on the 39 countries that are unseen.
+We used a final Random Forest model and it was evaluated using 624 observations from 39 test set countries. The model achieved an MSE of 41.56, RMSE of 6.45 years, MAE of 4.63 years, and an R\^2 of 0.461. With this data the model's predictions differed from actual life expectancy by 4.63 years on average. There seemed to be a relatively small difference between cross validation and testing RMSE. This could suggest a consistent predictive performance on the 39 countries that are unseen.
 
 ### Actual vs. Predicted Life Expectancy
 
@@ -613,4 +637,4 @@ plot(actual, predictions,
 abline(0, 1, col = "red", lwd = 2)
 ```
 
-From the scatter plot the actual versus predicted shows that the Random Forest model captures the general relationship between the predictors and life expectancy. But the model tends to overestimate lower life expectancy values while underestimating the higher values. So alcohol consumption, BMI, and thinness are pretty useful predictive information but additional variables such as income, education, and healthcare could improve predictive accuracy to our research question. Missing data and repeated observations within countries are also limitations our analysis. We also compared our decision of Random Forest to Multiple Linear Regression and found the RMSE to be lower. The RMSE of Random Forest was 6.45 years compared to 7.92 years for Linear Regression. This proved that Random Forest is better able to capture the relationships between alcohol consumption, BMI, thinness, and life expectancy.
+From the scatter plot the actual versus predicted shows that the Random Forest model captures the general relationship between the predictors and life expectancy. But the model tends to overestimate lower life expectancy values while underestimating the higher values. So alcohol consumption, BMI, and thinness are pretty useful predictive information but additional variables such as income, education, and healthcare could improve predictive accuracy to our research question. Missing data and repeated observations within countries are also limitations ouranalysis. We also compared our decision of Random Forest to Multiple Linear Regression and found the RMSE to be lower. The RMSE of Random Forest was 6.45 years compared to 7.92 years for Linear Regression. This proved that Random Forest is better able to capture the relationships between alcohol consumption, BMI, thinness, and life expectancy.
