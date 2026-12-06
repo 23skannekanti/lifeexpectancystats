@@ -583,7 +583,6 @@ The 5 fold cross validation approach we used was grouped by country to select th
 ```{r}
 evaluate_test("Final Random Forest", rf_final, test_clean)
 evaluate_test("Linear Regression", lm_model1, test_clean)
-evaluate_test("Final Random Forest", rf_final, test_clean)
 
 predictions <- predict(rf_final, data = test_clean)$predictions
 actual <- test_clean$Life.expectancy
@@ -614,4 +613,4 @@ plot(actual, predictions,
 abline(0, 1, col = "red", lwd = 2)
 ```
 
-From the scatter plot the actual versus predicted shows that the Random Forest model captures the general relationship between the predictors and life expectancy. But the model tends to overestimate lower life expectancy values while underestimating the higher values. So alcohol consumption, BMI, and thinness are pretty useful predictive information but additional variables such as income, education, and healthcare could improve predictive accuracy to our research question. Missing data and repeated observations within countries are also limitations our analysis.
+From the scatter plot the actual versus predicted shows that the Random Forest model captures the general relationship between the predictors and life expectancy. But the model tends to overestimate lower life expectancy values while underestimating the higher values. So alcohol consumption, BMI, and thinness are pretty useful predictive information but additional variables such as income, education, and healthcare could improve predictive accuracy to our research question. Missing data and repeated observations within countries are also limitations our analysis. We also compared our decision of Random Forest to Multiple Linear Regression and found the RMSE to be lower. The RMSE of Random Forest was 6.45 years compared to 7.92 years for Linear Regression. This proved that Random Forest is better able to capture the relationships between alcohol consumption, BMI, thinness, and life expectancy.
