@@ -582,6 +582,8 @@ The 5 fold cross validation approach we used was grouped by country to select th
 
 ```{r}
 evaluate_test("Final Random Forest", rf_final, test_clean)
+evaluate_test("Linear Regression", lm_model1, test_clean)
+evaluate_test("Final Random Forest", rf_final, test_clean)
 
 predictions <- predict(rf_final, data = test_clean)$predictions
 actual <- test_clean$Life.expectancy
