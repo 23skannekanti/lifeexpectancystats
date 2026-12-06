@@ -567,5 +567,49 @@ rf_final
 rf_final$variable.importance
 ```
 
-
 ## (Satvik) Model Testing
+
+### Cross-Validation Results
+
+```{r}
+best_params
+sqrt(best_params$CV_MSE)
+```
+
+The 5 fold cross validation approach we used was grouped by country to select the optimal Random Forest hyper parameters. The best performing combination was an mtry of 1 and a minimum node size of 35. This gave us a cross validation MSE of 39.20 and RMSE of 6.26 years from the data. By grouping the observations by country it helped us evaluate the model's ability to generalize to countries not included in each training fold. 
+
+### Final Test Evaluation
+
+```{r}
+evaluate_test("Final Random Forest", rf_final, test_clean)
+
+predictions <- predict(rf_final, data = test_clean)$predictions
+actual <- test_clean$Life.expectancy
+
+MAE <- mean(abs(actual - predictions))
+MAE
+
+nrow(test_clean)
+length(unique(test_clean$Country))
+```
+
+We used a final Random Forest model and it was evaluated using 624 observations from 39 test set countries. The model achieved an MSE of 41.56, RMSE of 6.45 years, MAE of 4.63 years, and an R^2 of 0.461. With this data the model's predictions differed from actual life expectancy by 4.63 years on average. There seemed to be a relatively small difference between cross validation and testing RMSE. This could suggest a consistent predictive performance on the 39 countries that are unseen.
+
+### Actual vs. Predicted Life Expectancy
+
+```{r, fig.cap="Actual versus predicted life expectancy of 39 countries (testing set)."}
+limits <- range(c(actual, predictions))
+
+plot(actual, predictions,
+     main = "Actual vs. Predicted Life Expectancy",
+     xlab = "Actual Life Expectancy (Years)",
+     ylab = "Predicted Life Expectancy (Years)",
+     xlim = limits,
+     ylim = limits,
+     pch = 19,
+     col = "lightblue")
+
+abline(0, 1, col = "red", lwd = 2)
+```
+
+From the scatter plot the actual versus predicted shows that the Random Forest model captures the general relationship between the predictors and life expectancy. But the model tends to overestimate lower life expectancy values while underestimating the higher values. So alcohol consumption, BMI, and thinness are pretty useful predictive information but additional variables such as income, education, and healthcare could improve predictive accuracy to our research question. Missing data and repeated observations within countries are also limitations our analysis.
