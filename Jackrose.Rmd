@@ -339,6 +339,7 @@ test_clean$BMI[is.na(test_clean$BMI)]           <- bmi_med
 
 ```{r}
 base_formula <- Life.expectancy ~ Alcohol + BMI + thinness
+interaction_formula <- Life.expectancy ~ Alcohol + BMI + thinness + Alcohol * BMI + thinness * BMI
 
 evaluate <- function(model_name, model, test)
 {
@@ -353,20 +354,21 @@ evaluate <- function(model_name, model, test)
   r2 <- 1 - sum((actuals - preds)^2) / sum((actuals - mean(actuals))^2)
   
   cat("=== Evaluation of ", model_name, "===\n\n")
-  cat("Test MSE:", mse, "\n",
-      "Test RMSE", sqrt(mse), "\n",
-      "Test R2:", r2, "\n\n")
+  cat("Training MSE:", mse, "\n",
+      "Training RMSE", sqrt(mse), "\n",
+      "Training R2:", r2, "\n\n")
 }
 
 # No interaction term
 lm_model1 <- lm(base_formula, data=train_clean)
 summary(lm_model1)
-evaluate("Linear Model 1", lm_model1, test_clean)
+evaluate("Linear Model 1", lm_model1, train_clean)
 
-lm_model2 <- lm(Life.expectancy ~ Alcohol + BMI + thinness + Alcohol * BMI + thinness * BMI, data=train_clean)
+lm_model2 <- lm(interaction_formula, data=train_clean)
 summary(lm_model2)
-evaluate("Linear Model 2 (Interaction terms)", lm_model2, test_clean)
+evaluate("Linear Model 2 (Interaction terms)", lm_model2, train_clean)
 ```
+Note, this is done with training and not testing statistics, as we cannot leak data and overfit on the test set.
 
 ### Set CV folds
 
@@ -378,9 +380,62 @@ names(country_folds) <- countries
 train_clean$fold <- country_folds[train_clean$Country]
 ```
 
+## Evaluate with CV:
+
+```{r}
+cv_evaluate <- function(model_name, formula, data, model_type="lm", ...)
+{
+  folds <- sort(unique(data$fold))
+  preds <- numeric(nrow(data))
+  
+  for (i in folds) {
+    train_fold <- data[data$fold != i, ]
+    val_fold <- data[data$fold == i, ]
+    
+    if (model_type == "ranger") {
+      fit <- random_forest(formula, data = train_fold, ...)
+      preds[folds == i] <- predict(fit, newdata=val_fold)$predictions
+    } else {
+      fit <- lm(formula, data = train_fold)
+      preds[data$fold == i] <- predict(fit, newdata = val_fold)
+    }
+  }
+  
+  actuals <- data$Life.expectancy
+  mse <- mean((actuals - preds)^2)
+  r2 <- 1 - sum((actuals - preds)^2) / sum((actuals - mean(actuals))^2)
+  
+  cat("=== ", length(folds), "-Fold CV Evaluation of ", model_name, " ===\n")
+  cat("CV MSE: ", mse, "\n")
+  cat("CV RMSE: ", sqrt(mse), "\n")
+  cat("CV R2: ", r2, "\n\n")
+}
+
+# Test evaluation for Satvik
+evaluate_test <- function(model_name, model, test) {
+  if (inherits(model, "ranger")) {
+    preds <- predict(model, data = test)$predictions
+  } else {
+    preds <- predict(model, newdata = test)
+  }
+  
+  actuals <- test$Life.expectancy
+  mse     <- mean((actuals - preds)^2)
+  r2      <- 1 - sum((actuals - preds)^2) / sum((actuals - mean(actuals))^2)
+  
+  cat("=== Final Test Evaluation:", model_name, "===\n")
+  cat("Test MSE: ", mse, "\n")
+  cat("Test RMSE:", sqrt(mse), "\n")
+  cat("Test R2:  ", r2, "\n\n")
+}
+
+cv_evaluate("Linear Model 1", base_formula, data=train_clean)
+cv_evaluate("Linear Model 2 (Interaction)", interaction_formula, data=train_clean)
+```
+
 ```{r}
 # Function to create a random forest tree:
-random_forest <- function(formula, data, importance = "impurity", mtry=2, min.node.size=5, nodes=nodes)
+random_forest <- function(formula, data, importance = "impurity", mtry=2, min.node.size=5)
 {
   return(
     ranger(
@@ -398,11 +453,11 @@ random_forest <- function(formula, data, importance = "impurity", mtry=2, min.no
 
 ### Motivation
 
-We decided to run a linear model as our simple model, as we wanted a classic baseline --the model we likely would use before this course. We used a base formula combining alcohol, BMI and thinness to model life expectancy. This same model is what we use for the random forest tree. A linear model with interaction terms was also tested, but only received ~2% higher $R^2$ and 1 less MSE. This is what part of what motivates us to use a nonlinear model like a decision tree (since we already saw signs of nonlinearity based on the LOESS used in EDA): we want something that can use the nearly 3000 rows flexibly and without overfitting like a classic decision tree likely would.
+We decided to run a linear model as our simple model, as we wanted a classic baseline --the model we likely would use before this course. We used a base formula combining alcohol, BMI and thinness to model life expectancy. This same model is what we use for the random forest tree. A linear model with interaction terms was also tested, but performed worse than the simple baseline (CV MSE rose from 57.68 to 58.59 and CV $R^2$ dropped by 0.01, indicating overfitting). Combined with the non-linear patterns seen in the LOESS curve during EDA, this motivates us to use a nonlinear model like a Random Forest: we want something that can use the nearly 3000 rows flexibly and without overfitting like a classic decision tree likely would.
 
 ### API:
 
-Use `evaluate(model_name, model, test_data)` for calculating the $R^2$ and $RMSE$, and use `random_forest` for setting up the ranger function.
+Use `cv_evaluate(model_name, model, test_data)` for CV tuning, and use `random_forest` for the final tree model. Use `evaluate_test` for the final test MSE, RMSE, and $R^2$.
 
 ## (Anran) Model Training
 
