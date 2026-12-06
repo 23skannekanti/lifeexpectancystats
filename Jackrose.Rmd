@@ -461,4 +461,111 @@ Use `cv_evaluate(model_name, model, test_data)` for CV tuning, and use `random_f
 
 ## (Anran) Model Training
 
+### Initial Random Forest
+
+```{r}
+rf_initial <- random_forest(
+  formula = base_formula,
+  data = train_clean,
+  mtry = 2,
+  min.node.size = 5
+)
+
+rf_initial
+```
+
+### Parameter Grid
+
+```{r}
+param_grid <- expand.grid(
+  mtry = c(1, 2, 3),
+  min.node.size = c(1, 5, 10, 15, 20, 25, 30, 35, 40)
+)
+
+param_grid$CV_MSE <- NA_real_
+```
+
+### Data Preparation for Cross Validation
+
+```{r}
+cv_data <- train_data[!is.na(train_data$Life.expectancy), ]
+
+cv_data$thinness <- rowMeans(
+  cv_data[, c("thinness.5.9.years",
+              "thinness..1.19.years")],
+  na.rm = FALSE
+)
+
+cv_data$fold <- country_folds[cv_data$Country]
+```
+
+### Cross Validation and Parameter Tuning
+
+```{r}
+for (i in 1:nrow(param_grid)) {
+
+  fold_mse <- rep(NA, 5)
+
+  for (k in 1:5) {
+    cv_train <- cv_data[cv_data$fold != k, ]
+    cv_valid <- cv_data[cv_data$fold == k, ]
+
+    alc_med_cv <- median(cv_train$Alcohol, na.rm = TRUE)
+    bmi_med_cv <- median(cv_train$BMI, na.rm = TRUE)
+    thin_med_cv <- tapply(cv_train$thinness,
+                         cv_train$Status,
+                         median, na.rm = TRUE)
+
+    cv_train$Alcohol[is.na(cv_train$Alcohol)] <- alc_med_cv
+    cv_valid$Alcohol[is.na(cv_valid$Alcohol)] <- alc_med_cv
+
+    cv_train$BMI[is.na(cv_train$BMI)] <- bmi_med_cv
+    cv_valid$BMI[is.na(cv_valid$BMI)] <- bmi_med_cv
+
+    cv_train$thinness[is.na(cv_train$thinness)] <-
+      thin_med_cv[as.character(cv_train$Status[is.na(cv_train$thinness)])]
+
+    cv_valid$thinness[is.na(cv_valid$thinness)] <-
+      thin_med_cv[as.character(cv_valid$Status[is.na(cv_valid$thinness)])]
+
+    rf_cv <- random_forest(
+      formula = base_formula,
+      data = cv_train,
+      mtry = param_grid$mtry[i],
+      min.node.size = param_grid$min.node.size[i]
+    )
+
+    cv_pred <- predict(rf_cv, data = cv_valid)$predictions
+    fold_mse[k] <- mean((cv_valid$Life.expectancy - cv_pred)^2)
+  }
+
+  param_grid$CV_MSE[i] <- mean(fold_mse)
+}
+
+param_grid
+```
+
+```{r}
+best_params <- param_grid[which.min(param_grid$CV_MSE), ]
+best_params
+```
+
+### Final Random Forest
+
+```{r}
+rf_final <- random_forest(
+  formula = base_formula,
+  data = train_clean,
+  mtry = best_params$mtry,
+  min.node.size = best_params$min.node.size
+)
+
+rf_final
+```
+
+```{r}
+rf_final$variable.importance
+```
+
+
 ## (Satvik) Model Testing
