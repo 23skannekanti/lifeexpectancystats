@@ -83,10 +83,12 @@ write.csv(training, "training.csv", row.names = FALSE)
 write.csv(test, "test.csv", row.names = FALSE)
 ```
 
+Initial summary of the variable `Alcohol`:
+
 ```{r}
 summary(training$Alcohol)
-sum(is.na(training$Alcohol))
-sum(training$Alcohol < 0, na.rm = TRUE)
+cat("NA values in Alcohol variable: ", sum(is.na(training$Alcohol)))
+cat("Values < 0 in Alcohol variable: ", sum(training$Alcohol < 0, na.rm = TRUE))
 ```
 
 Missing data analysis:
@@ -118,10 +120,10 @@ cor(training[, c("Alcohol", "BMI", "Thinness")],
 
 ```{r}
 # Percentage of missing alcohol values
-mean(is.na(training$Alcohol)) * 100
+cat("Percentage of missing alcohol values:", mean(is.na(training$Alcohol)) * 100)
 
-# Check whethermissing values are concentrated by year
-tapply(is.na(training$Alcohol), training$Year, sum)
+# Check whether missing values are concentrated by year
+cat("Are missing alcohol values concentrated by year?",tapply(is.na(training$Alcohol), training$Year, sum))
 ```
 
 ## BMI EDA
@@ -150,8 +152,8 @@ intersect(train$Country, test$Country)
 
 ### Missing Values for BMI
 ```{r bmi-na-values}
-sum(is.na(train$BMI))
-mean(is.na(train$BMI)) * 100
+cat("NA values: ", sum(is.na(train$BMI)))
+cat("Percentage (% / 100) of NA values:", mean(is.na(train$BMI)) * 100)
 ```
 
 ```{r bmi-table, include=FALSE}
@@ -278,7 +280,7 @@ BMI has a weak positive correlation with alcohol consumption. It has moderate ne
 # Testing split, predetermined:
 test_data  <- subset(data, Country %in% test_countries)
 train_data <- subset(data, !(Country %in% test_countries))
-setdiff(test_countries, unique(data$Country))
+cat("Count of countries not in test OR training split: ", setdiff(test_countries, unique(data$Country)))
 ```
 
 ### Initial cleaning and separation:
@@ -289,7 +291,7 @@ summary(train_data)
 # Create combined thinness column
 train_data$thinness <- rowMeans(train_data[, c("thinness.5.9.years", "thinness..1.19.years")], na.rm = FALSE)
 test_data$thinness  <- rowMeans(test_data[, c("thinness.5.9.years", "thinness..1.19.years")], na.rm = FALSE)
-print(sum(is.na(train_data$thinness)))
+cat("NA values: ", sum(is.na(train_data$thinness)))
 
 # Impute NAs using training median, split by status
 med_by_status <- tapply(train_data$thinness, train_data$Status, median, na.rm = TRUE)
@@ -297,8 +299,8 @@ med_by_status <- tapply(train_data$thinness, train_data$Status, median, na.rm = 
 train_data$thinness[is.na(train_data$thinness)] <- med_by_status[train_data$Status[is.na(train_data$thinness)]]
 test_data$thinness[is.na(test_data$thinness)]   <- med_by_status[test_data$Status[is.na(test_data$thinness)]]
 
-print(sum(is.na(train_data$thinness)))
-print(sum(is.na(test_data$thinness)))
+cat("NA values in training set: ", sum(is.na(train_data$thinness)))
+cat("NA values in test set: ", sum(is.na(test_data$thinness)))
 ```
 
 ### Insights
@@ -419,7 +421,7 @@ summary(lm_model2)
 evaluate("LinearModel 2 (Interaction terms)", lm_model2, train_clean)
 ```
 
-Note, this is done with training and not testing statistics, as we cannot leak data and over-fit on the test set.
+> **Note**: this is done with training and not testing statistics, as we cannot leak data and over-fit on the test set.
 
 ### Set CV folds
 
@@ -668,11 +670,19 @@ rf_final
 ### Cross-Validation Results
 
 ```{r cv-rmse, fig.cap="Root MSE of the best parameters used in the final model." }
-best_params
-sqrt(best_params$CV_MSE)
+knitr::kable(
+  data.frame(
+    Parameter = names(best_params),
+    Value = unlist(best_params)
+  ),
+  caption = "Best Hyperparameters",
+  row.names = FALSE
+)
+
+cat("CV RMSE: ", sqrt(best_params$CV_MSE))
 ```
 
-The 5 fold cross validation approach we used was grouped by country to select the optimal Random Forest hyperparameters. The best performing combination was an mtry of `r best_params$mtry` and a minimum node size of `r best_params$min.node.size`. This gave us a cross validation MSE of `r round(best_params$CV_MSE, 2)` and RMSE of `r round(sqrt(best_params$CV_MSE), 2)` years from the data. By grouping the observations by country it helped us evaluate the model's ability to generalize to countries not included in each training fold.
+The 5 fold cross validation approach we used was grouped by country to select the optimal Random Forest hyperparameters. The best performing combination was an `mtry` of `r best_params$mtry` and a minimum node size of `r best_params$min.node.size`. This gave us a cross validation MSE of `r round(best_params$CV_MSE, 2)` and RMSE of `r round(sqrt(best_params$CV_MSE), 2)` years from the data. By grouping the observations by country it helped us evaluate the model's ability to generalize to countries not included in each training fold.
 
 ### Final Test Evaluation
 
@@ -684,10 +694,10 @@ predictions <- predict(rf_final, data = test_clean)$predictions
 actual <- test_clean$Life.expectancy
 
 MAE <- mean(abs(actual - predictions))
-MAE
+cat("MAE: ", MAE)
 
-nrow(test_clean)
-length(unique(test_clean$Country))
+cat("Number of rows in test data: ", nrow(test_clean))
+cat("Count of unique countries: ", length(unique(test_clean$Country)))
 ```
 
 We used a final Random Forest model and it was evaluated using 624 observations from 39 test set countries. The model achieved an MSE of 41.11, RMSE of 6.41 years, MAE of 4.63 years, and an R\^2 of 0.467. With this data the model's predictions differed from actual life expectancy by 4.63 years on average. There seemed to be a relatively small difference between cross validation and testing RMSE. This could suggest a consistent predictive performance on the 39 countries that are unseen.
@@ -712,6 +722,9 @@ abline(0, 1, col = "red", lwd = 2)
 From the scatter plot the actual versus predicted shows that the Random Forest model captures the general relationship between the predictors and life expectancy. But the model tends to overestimate lower life expectancy values while underestimating the higher values. So alcohol consumption, BMI, and thinness are pretty useful predictive information but additional variables such as income, education, and healthcare could improve predictive accuracy to our research question. Missing data and repeated observations within countries are also limitations our analysis. We also compared our decision of Random Forest to Multiple Linear Regression and found the RMSE to be lower. The RMSE of Random Forest was 6.41 years compared to 7.92 years for Linear Regression. This proved that Random Forest is better able to capture the relationships between alcohol consumption, BMI, thinness, and life expectancy.
 
 \newpage
+\newpage
+
+---
 
 # Appendix: R Source Code
 
