@@ -515,7 +515,9 @@ We decided to run a linear model as our simple model, as we wanted a classic bas
 
 ## Model Training
 
-```{r rf-initial, include=FALSE}
+Before parameter tuning, we trained an initial Random Forest model with 500 trees, mtry = 2, and minimum node size = 5 to get an initial idea of the model's performance.
+
+```{r rf-initial}
 # Initial random forest
 
 rf_initial <- random_forest(
@@ -528,7 +530,6 @@ rf_initial <- random_forest(
 rf_initial
 ```
 
-Before parameter tuning, we trained an initial Random Forest model with 500 trees, mtry = 2, and minimum node size = 5 to get an initial idea of the model's performance.
 
 ```{r rf-grid, include=FALSE}
 # Parameter grid
@@ -651,7 +652,7 @@ As shown in the plot, mtry = 1 consistently produced the lowest CV MSE across al
 Using the selected hyperparameters, we trained the final Random Forest model on the full cleaned training set with 500 trees.
 
 
-```{r rf-final, include=FALSE}
+```{r rf-final}
 rf_final <- random_forest(
   formula = base_formula,
   data = train_clean,
