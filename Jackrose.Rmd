@@ -126,8 +126,6 @@ tapply(is.na(training$Alcohol), training$Year, sum)
 
 ## BMI EDA
 
-### Check Data Structure:
-
 ```{r data-check, include=FALSE }
 dim(data)
 names(data)
@@ -136,8 +134,6 @@ head(data)
 ```
 
 BMI is a continuous quantitative variable that represents the average body mass index of the population in each country for a given year.
-
-### Training and Test Set Split
 
 ```{r split-data, include=FALSE}
 train <- data[!data$Country %in% test_countries, ]
@@ -152,16 +148,13 @@ length(unique(test$Country))
 intersect(train$Country, test$Country)
 ```
 
-### Missing Values:
-
-```{r na-values, fig.cap="Visualization of NA values." }
+### Missing Values for BMI
+```{r bmi-na-values}
 sum(is.na(train$BMI))
 mean(is.na(train$BMI)) * 100
 ```
 
-There are 34 missing BMI values in the training set. They account for approximately 1.47% of the total observations.
-
-```{r bmi-table, fig.cap="Exploratory table of Monaco, San Marino, South Sudan and Sudan."}
+```{r bmi-table, include=FALSE}
 table(train$Country[is.na(train$BMI)])
 
 table(train$Country[
@@ -171,38 +164,53 @@ table(train$Country[
 ])
 ```
 
-Although the proportion of missing values is relatively small, the missing values are concentrated in four countries: Monaco, San Marino, South Sudan, and Sudan. None of these four countries have available BMI data.
+There are 34 missing BMI values in the training set. They account for approximately 1.47% of the total observations. Although the proportion of missing values is relatively small, the missing values are concentrated in four countries: Monaco, San Marino, South Sudan, and Sudan. None of these four countries have available BMI data in the training set. Therefore, if we remove these observations, we will lose all the data from these four countries in the training set.
 
-### Descriptive Statistics of BMI
 
-```{r bmi-summary, fig.cap="BMI Summary."}
-summary(train$BMI)
-sd(train$BMI, na.rm = TRUE)
+### BMI Distribution and Summary Statistics
+
+```{r bmi-summary}
+bmi_summary <- data.frame(
+  Statistic = c("Minimum", 
+                "Q1",
+                "Median", 
+                "Mean",
+                "Q3",
+                "Maximum",
+                "Standard Deviation"),
+  Value = c(
+    min(train$BMI, na.rm = TRUE),
+    quantile(train$BMI, 0.25, na.rm = TRUE),
+    median(train$BMI, na.rm = TRUE),
+    mean(train$BMI, na.rm = TRUE),
+    quantile(train$BMI, 0.75, na.rm = TRUE),
+    max(train$BMI, na.rm = TRUE),
+    sd(train$BMI, na.rm = TRUE)
+  )
+)
+
+knitr::kable(bmi_summary, digits = 4,
+             caption = "Summary statistics of BMI in the training set.")
 ```
-
-### Distribution of BMI
 
 ```{r bmi-hist, fig.cap="Distribution of BMI in the training set."}
 hist(train$BMI,
      main = "Distribution of BMI",
      xlab = "BMI",
-     col = "lightblue"
+     col = "lightgreen"
      )
 ```
 
-The histogram shows a bimodal distribution of BMI. There are two clear peaks, one between 15 and 20 and the other between 55 and 60.
-
-```{r bmi-boxplot, fig.cap="BMI boxplot."}
+```{r bmi-boxplot, fig.cap="Boxplot of BMI in the training set."}
 boxplot(train$BMI,
         main = "Boxplot of BMI",
         ylab = "BMI",
-        col = "lightblue"
+        col = "lightgreen"
         )
 ```
+The boxplot shows no outliers. However, some BMI values are unusually low or high.
 
-The boxplot shows no outliers.
-
-```{r bmi-scatterplot, fig.cap="BMI scatterplot versus life expectancy; trendline drawn with LOWESS."}
+```{r bmi-scatterplot, fig.cap="Scatterplot of BMI versus life expectancy with a LOWESS smoothing curve."}
 plot(train$BMI, train$Life.expectancy,
      main = "BMI vs. Life Expectancy",
      xlab = "BMI",
@@ -217,37 +225,50 @@ lines(lowess(train$BMI[valid],
       lwd = 2)
 ```
 
-The scatter plot shows a positive relationship between BMI and life expectancy. However, the smoothing curve suggests that the relationship is nonlinear. Therefore, a non-linear model may be appropriate.
+The scatter plot shows an overall positive relationship between BMI and life expectancy. The smoothing curve suggests that the relationship is nonlinear. Therefore, a nonlinear model may be appropriate.
+
 
 ### Correlations
 
-```{r bmi-life-corr, fig.cap="BMI to life-expectancy correlation." }
-cor(train$BMI, train$Life.expectancy,
-    use = "complete.obs")
+```{r bmi-life-corr, include=FALSE}
+bmi_life_corr <- cor(train$BMI, train$Life.expectancy, 
+                     use = "complete.obs")
 ```
 
-The Pearson correlation coefficient between BMI and life expectancy is approximately 0.575. This indicates a moderate positive linear relationship. Therefore, BMI may be a useful predictor of life expectancy.
-
-```{r bmi-alcohol-corr, fig.cap="BMI to alcohol correlation." }
-cor(train$BMI, train$Alcohol,
-    use = "complete.obs")
+```{r bmi-alcohol-corr, include=FALSE}
+bmi_alcohol_corr <- cor(train$BMI, train$Alcohol,
+                        use = "complete.obs")
 ```
 
-```{r bmi-thin-corr, fig.cap="BMI to thinness correlation." }
-cor(train$BMI, train$thinness..1.19.years,
-    use = "complete.obs")
+```{r bmi-thin-corr, include=FALSE}
+bmi_thin1_corr <- cor(train$BMI, train$thinness..1.19.years,
+                      use = "complete.obs")
 
-cor(train$BMI, train$thinness.5.9.years,
-    use = "complete.obs")
+bmi_thin2_corr <- cor(train$BMI, train$thinness.5.9.years,
+                      use = "complete.obs")
 ```
 
-BMI has a weak positive correlation with alcohol consumption. It has moderate negative correlations with both thinness variables. These results suggest some correlation among the predictors, but there is no evidence of strong pairwise co-linearity between BMI and the other predictors.
+```{r bmi-corr-table}
+bmi_corr_table <- data.frame(
+  Variable = c("Life Expectancy", 
+               "Alcohol",
+               "Thinness (1-19 years)", 
+               "Thinness (5-9 years)"),
+  Correlation = c(bmi_life_corr, 
+                  bmi_alcohol_corr,
+                  bmi_thin1_corr, 
+                  bmi_thin2_corr)
+)
 
-### BMI-EDA Summary
+knitr::kable(bmi_corr_table, digits = 4,
+             caption = "Pearson correlations between BMI and other variables.")
+```
 
-Since the percentage of missing BMI values is small, we may consider removing observations with missing values. However, this would remove all observations from four countries.
 
-BMI has a moderate positive correlation with life expectancy. Therefore, BMI may be a useful predictor. The smoothing curve also suggests a non-linear relationship. Random Forest may be an appropriate model because it can capture non-linear relationships. However, one limitation of Random Forest is that it is more difficult to interpret than linear regression.
+The Pearson correlation coefficient between BMI and life expectancy is approximately 0.5752. This indicates a moderate positive linear relationship. Therefore, BMI may be a useful predictor of life expectancy.
+
+BMI has a weak positive correlation with alcohol consumption. It has moderate negative correlations with both thinness variables. These results suggest some correlation among the predictors, but there is no evidence of strong pairwise collinearity between BMI and the other predictors.
+
 
 ## Thinness EDA
 
@@ -491,11 +512,12 @@ We decided to run a linear model as our simple model, as we wanted a classic bas
 
 > **The API**: Various functions were created; `cv_evaluate(model_name, formula, data, model_type, ...)` for CV tuning, `random_forest` for the final tree model. Also added an `evaluate_test` for the final test MSE, RMSE, and $R^2$.
 
+
 ## Model Training
 
-### Initial Random Forest
+```{r rf-initial, include=FALSE}
+# Initial random forest
 
-```{r rf-initial, fig.cap="Initial creation of the random forest tree."}
 rf_initial <- random_forest(
   formula = base_formula,
   data = train_clean,
@@ -506,9 +528,11 @@ rf_initial <- random_forest(
 rf_initial
 ```
 
-### Parameter Grid
+Before parameter tuning, we trained an initial Random Forest model with 500 trees, mtry = 2, and minimum node size = 5 to get an initial idea of the model's performance.
 
-```{r rf-grid, fig.cap="Creation of the parameter grid used in CV-tuning." }
+```{r rf-grid, include=FALSE}
+# Parameter grid
+
 param_grid <- expand.grid(
   mtry = c(1, 2, 3),
   min.node.size = c(1, 5, 10, 15, 20, 25, 30, 35, 40)
@@ -517,9 +541,12 @@ param_grid <- expand.grid(
 param_grid$CV_MSE <- NA_real_
 ```
 
-### Data Preparation for Cross Validation
+We tuned two hyperparameters of the Random Forest model, mtry and minimum node size. We considered mtry values of 1, 2, and 3, and minimum node sizes of 1, 5, 10, 15, 20, 25, 30, 35, and 40. In total, we evaluated 27 hyperparameter combinations, with the number of trees fixed at 500. 
 
-```{r cv-prep}
+
+```{r cv-prep, include=FALSE}
+# Data preparation for cross-validation
+
 cv_data <- train_data[!is.na(train_data$Life.expectancy), ]
 
 cv_data$thinness <- rowMeans(
@@ -531,9 +558,10 @@ cv_data$thinness <- rowMeans(
 cv_data$fold <- country_folds[cv_data$Country]
 ```
 
-### Cross Validation and Parameter Tuning
 
-```{r cv-tuning, fig.cap="Fine tuning of random forest hyperparameters using 5 fold cross-validation."}
+```{r cv-tuning, include=FALSE}
+# Cross-validation and parameter tuning
+
 for(i in 1:nrow(param_grid)) {
 
   fold_mse <- rep(NA, 5)
@@ -575,19 +603,55 @@ for(i in 1:nrow(param_grid)) {
 }
 ```
 
-```{r best-params, fig.cap="Selection of parameters which minimize the cross-validation MSE." }
+We used 5-fold cross-validation grouped by country to evaluate each parameter combination. To avoid data leakage, we calculated the median values for missing value imputation using only the training data in each fold. We calculated the MSE on the validation set in each fold. Then, we averaged the five MSE values to obtain the CV MSE. We selected the parameter combination with the lowest CV MSE.
+
+
+```{r best-params}
 best_params <- param_grid[which.min(param_grid$CV_MSE), ]
 knitr::kable(
   best_params,
-  digits=3,
+  digits=4,
   row.names=FALSE,
   caption="Optimal Random Forest Hyperparameters (5-Fold CV)"
 )
 ```
 
+```{r cv-plot, fig.cap="Cross-validation MSE for different combinations of mtry and minimum node size."}
+ggplot(param_grid, aes(x = min.node.size,
+                       y = CV_MSE,
+                       color = factor(mtry))) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2.5) +
+  labs(
+    title = "Cross-Validation Results",
+    x = "Minimum Node Size",
+    y = "CV MSE",
+    color = "mtry"
+  ) +
+  theme_minimal() +
+  geom_point(
+    data = best_params,
+    aes(x = min.node.size, y = CV_MSE),
+    color = "black",
+    shape = 1,
+    size = 5,
+    stroke = 1.2
+  ) +
+  annotate("text", 
+           x = 30, 
+           y = 39.8,
+           label = "Minimum CV MSE = 39.2029",
+           size = 3.5)
+```
+
+As shown in the plot, mtry = 1 consistently produced the lowest CV MSE across all tested minimum node sizes. The best parameter combination was mtry = 1 and minimum node size = 35, with a CV MSE of 39.2029.
+
 ### Final Random Forest
 
-```{r rf-final, fig.cap="Final model of random forest tree using optimal parameters." }
+Using the selected hyperparameters, we trained the final Random Forest model on the full cleaned training set with 500 trees.
+
+
+```{r rf-final, include=FALSE}
 rf_final <- random_forest(
   formula = base_formula,
   data = train_clean,
@@ -596,10 +660,6 @@ rf_final <- random_forest(
 )
 
 rf_final
-```
-
-```{r rf-importance, fig.cap="Importance of variables in the final random forest model." }
-rf_final$variable.importance
 ```
 
 ## Model Testing
