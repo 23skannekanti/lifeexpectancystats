@@ -769,7 +769,7 @@ cat("Count of unique countries: ", length(unique(test_clean$Country)))
 
 We used a final Random Forest model and it was evaluated using 624 observations from 39 test set countries. The model achieved an MSE of 41.56, RMSE of 6.45 years, MAE of 4.63 years, and an $R^2$ of 0.461. With this data the model's predictions differed from actual life expectancy by 4.63 years on average. There seemed to be a relatively small difference between cross validation and testing RMSE. This could suggest a consistent predictive performance on the 39 countries that are unseen.
 
-```{r fig.cap=""}
+```{r fig.cap="Plot of variable importance for Random Forest"}
 imp <- ranger::importance(rf_final)
 barplot(sort(imp), horiz = TRUE, las = 1, main = "Variable importance (impurity)")
 cor_eval <- cor(actual, predictions)
