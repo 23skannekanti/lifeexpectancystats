@@ -159,7 +159,7 @@ intersect(train$Country, test$Country)
 ### Missing Values for BMI
 ```{r bmi-na-values}
 cat("NA values: ", sum(is.na(train$BMI)))
-cat("Percentage (% / 100) of NA values:", mean(is.na(train$BMI)) * 100)
+cat("Percentage of NA values:", mean(is.na(train$BMI)) * 100)
 ```
 
 ```{r bmi-table, include=FALSE}
@@ -349,7 +349,7 @@ boxplot(thinness ~ Status,
 
 The trend shows that while developed countries have a higher life expectancy on average, both developing and developed countries tend to have a higher life expectancy as thinness (%) decreases! This indicates that a lower percentage of thinness in a country may be an indicator of higher life expectancy.
 
-Thinness (%) and BMI also showed a negative trend, although this trend was much more non-linear. It appear as though there is much less variance among the those with low thinness and high BMI compared to other types of countries. The line (plotted using LOESS) also indicates the relationship's non-linearity and that a decrease in thinness percentage when already at a small percentage can make a large impact.
+Thinness (%) and BMI also showed a negative trend, although this trend was much more non-linear. It appears as though there is much less variance among the those with low thinness and high BMI compared to other types of countries. The line (plotted using LOESS) also indicates the relationship's non-linearity and that a decrease in thinness percentage when already at a small percentage can make a large impact.
 
 Box plots were also created, which shows what the scatter plots indicated: There appears to be a long tail above the median thinness percentage, and developed countries have a lower thinness (%) median overall than developing ones. It would be interesting to pinpoint whether the other variables --alcohol consumption and BMI-- may be useful in explaining this deviance.
 
@@ -465,7 +465,7 @@ plot(lm_model1)
 par(mfrow=c(1,1))
 ```
 
-
+The residuals vs fitted plots show a roughly flat smoother around zero, so the linearity assumption is reasonably satisfied. The Q-Q plot shows the reference line with only slight tail deviation, so errors are approximately normal. The scale-location plot shows residual spread decreasing as fitted life expectancy rises, which indicates non-constant error variance (heteroscedasticity); its predictions should remain usable though. The residuals vs. leverage plot shows no points beyond Cook's distance, so no observation is too influential. Because observations within a country are likely correlated, the independence assumption is also questionable, which is why we use country-grouped CV. Given the violations, we use the linear model only as a baseline and fit a random forest, which does not require these assumptions.
 
 > **Note**: this is done with training and not testing statistics, as we cannot leak data and over-fit on the test set.
 
@@ -767,7 +767,15 @@ cat("Number of rows in test data: ", nrow(test_clean))
 cat("Count of unique countries: ", length(unique(test_clean$Country)))
 ```
 
-We used a final Random Forest model and it was evaluated using 624 observations from 39 test set countries. The model achieved an MSE of 41.56, RMSE of 6.45 years, MAE of 4.63 years, and an R\^2 of 0.461. With this data the model's predictions differed from actual life expectancy by 4.63 years on average. There seemed to be a relatively small difference between cross validation and testing RMSE. This could suggest a consistent predictive performance on the 39 countries that are unseen.
+We used a final Random Forest model and it was evaluated using 624 observations from 39 test set countries. The model achieved an MSE of 41.56, RMSE of 6.45 years, MAE of 4.63 years, and an $R^2$ of 0.461. With this data the model's predictions differed from actual life expectancy by 4.63 years on average. There seemed to be a relatively small difference between cross validation and testing RMSE. This could suggest a consistent predictive performance on the 39 countries that are unseen.
+
+```{r fig.cap=""}
+imp <- ranger::importance(rf_final)
+barplot(sort(imp), horiz = TRUE, las = 1, main = "Variable importance (impurity)")
+cor_eval <- cor(actual, predictions)
+cat("Correlation between actual and predicted life expectancy:", cor_eval)
+```
+This importance plot shows that BMI has the most importance when reducing variance in the forest's splits, with thinness in second and alcohol last. The correlation between the model's predicted life expectancy and the actual life expectancy is strongly positive, at `r round(cor_eval, 3)`.
 
 ### Actual vs. Predicted Life Expectancy
 
